@@ -102,7 +102,9 @@ pipeline {
                     docker run -d --name p4-ci-test ${IMAGE}
                     trap 'docker rm -f p4-ci-test >/dev/null' EXIT
                     for i in $(seq 1 30); do
-                        docker exec p4-ci-test python -c "import urllib.request as u; print(u.urlopen('http://127.0.0.1:8000/health').read().decode())" && exit 0
+                        if docker exec p4-ci-test python -c "import urllib.request as u; print(u.urlopen('http://127.0.0.1:8000/health').read().decode())" 2>/dev/null; then
+                            echo "container healthy after $i attempt(s)"; exit 0
+                        fi
                         sleep 2
                     done
                     docker logs p4-ci-test; exit 1
