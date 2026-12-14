@@ -30,16 +30,21 @@ If you do not need Jenkins, `docker stop p4-jenkins` frees 1.3 GB.
 
 - **Dataset:** OpenML 1597 "creditcard" (284,807 transactions, 492 frauds), downloaded without login.
 - **Model / MLflow:** 7 registered versions of `fraud-detection-rf`; quality gate + alias `@champion`.
-  Champion = **version 6** (trained by Jenkins build #2): F1 0.820, ROC-AUC 0.958, precision 0.880, recall 0.768.
+  Version 6 (Jenkins build #2): F1 0.820, ROC-AUC 0.958, precision 0.880, recall 0.768 → became champion.
   Version 7 (Jenkins build #3, smaller forest, F1 0.800) was registered but correctly **not** promoted.
+  Version 8 (Jenkins build #4, same settings as v6 → same F1) became champion because the rule is "F1 ≥ champion".
 - **API:** 6 unit tests pass (locally and in Jenkins); real legitimate/fraud transactions classified correctly.
 - **Docker:** image `fraud-api` (python:3.11-slim, non-root, healthcheck, 134 MB content).
 - **Terraform:** creates the minikube cluster `p4-fraud`, namespaces, ResourceQuota, LimitRanges (6 resources).
 - **Kubernetes:** Deployment `fraud-api` → ReplicaSet with 3/3 pods + NodePort Service; deleted pod replaced
   automatically; requests spread over all 3 pods.
-- **Jenkins:** build #1 failed (empty parameters on first run – fixed in the Jenkinsfile), builds #2 and #3 SUCCESS
-  through all 9 stages (checkout → tests → validate → train/register → export → build → test image → rolling deploy
-  → smoke test). Running image: `fraud-api:1.0.3` with model version 6.
+- **Jenkins:** build #1 failed (empty parameters on first run – fixed in the Jenkinsfile), builds #2 and #3 (manual)
+  and #4 (**started automatically** by Poll SCM after a push) SUCCESS through all 9 stages (checkout → tests →
+  validate → train/register → export → build → test image → rolling deploy → smoke test).
+- **Note:** Jenkins polls GitHub every 15 min, so my last push starts one more automatic build (#5). It retrains with
+  the same settings, registers a new version with the same metrics and deploys `fraud-api:1.0.5`. The report shows
+  the state at the time of the screenshots (version 6 / image 1.0.3). To stop automatic builds, disable the job in
+  Jenkins or `docker stop p4-jenkins`.
 - **Monitoring:** Prometheus targets (3 API pods, cAdvisor, Prometheus) all UP; Grafana dashboard with 13 panels
   filled by a 7-minute load test (2,179 requests, 718 / 727 / 732 per pod, 2 time-outs while screenshots ran).
 - **Credential scan** before every push: no keys/tokens in the repo; state files, kubeconfigs, certs, data and model

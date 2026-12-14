@@ -549,7 +549,11 @@ SECTIONS = [
                     "can never reach production automatically. The Docker build of #3 took only 3 s because the "
                     "layers were cached in the cluster's Docker daemon. The smoke test checked /health, the expected "
                     "model version, two legitimate and two fraudulent real transactions and that all 3 replicas "
-                    "answered."
+                    "answered. Build #4 was not started by hand: Poll SCM found a new commit on GitHub and started it "
+                    "automatically ('Started by an SCM change'). It retrained with the default parameters (same seed, "
+                    "so again F1 0.820), registered version 8, which equals the champion and therefore passed the "
+                    "'F1 >= champion' rule, deployed fraud-api:1.0.4 and passed the smoke test with model version 8. "
+                    "This proves the full GitHub -> Jenkins -> MLflow -> Kubernetes loop without manual steps."
                 ),
             },
             {

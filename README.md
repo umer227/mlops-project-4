@@ -37,11 +37,11 @@ deployed to a **Kubernetes** cluster (Deployment → **ReplicaSet** of 3 pods) t
 
 | Item | Result |
 |---|---|
-| Champion model | `fraud-detection-rf` version 6, trained by Jenkins build #2 (120 trees, depth 14) |
+| Champion model | trained by Jenkins with 120 trees, depth 14 (version 6 in build #2; builds started by Poll SCM retrain it as a new version with the same metrics, e.g. version 8 in build #4) |
 | Test metrics | F1 0.820, ROC-AUC 0.958, precision 0.880, recall 0.768 (55,133 test transactions) |
-| Registry | 7 versions; version 7 (Jenkins build #3, F1 0.800) passed the minimum gate but was not promoted |
-| Kubernetes | Deployment `fraud-api` 3/3, image `fraud-api:1.0.3`, self-healing and load balancing checked |
-| Jenkins | build #2 and #3 SUCCESS (9 stages, about 6-7 min), smoke tests passed |
+| Registry | 8+ versions; version 7 (Jenkins build #3, F1 0.800) passed the minimum gate but was not promoted |
+| Kubernetes | Deployment `fraud-api` 3/3, image `fraud-api:1.0.<Jenkins build number>`, self-healing and load balancing checked |
+| Jenkins | builds #2, #3 (manual) and #4 (started automatically by Poll SCM) SUCCESS, 9 stages, about 6-7 min, smoke tests passed |
 | Load test | 2,179 requests in 7 min, split 718 / 727 / 732 over the 3 pods |
 | Report | `docs/report/MLOps_Project_4_Fraud_Detection.pdf` / `.docx` |
 
