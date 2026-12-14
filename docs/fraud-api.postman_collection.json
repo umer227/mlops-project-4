@@ -1,0 +1,247 @@
+{
+  "info": {
+    "name": "Fraud Detection API (MLOps Project 4)",
+    "description": "Real-Time Fraud Detection API (FastAPI + Random Forest from the MLflow Model Registry) running in Kubernetes with 3 replicas. Base URL: NodePort published on 127.0.0.1:30080.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:30080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));",
+              "pm.test('model loaded', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Model info",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/model-info",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "model-info"
+          ]
+        },
+        "description": "Registry version, metrics and parameters of the deployed model"
+      }
+    },
+    {
+      "name": "Predict - legitimate transaction",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"V1\": 0.136174,\n  \"V2\": -1.647766,\n  \"V3\": 0.850033,\n  \"V4\": 1.576178,\n  \"V5\": -1.569057,\n  \"V6\": -0.106752,\n  \"V7\": 0.026632,\n  \"V8\": -0.091738,\n  \"V9\": 0.517553,\n  \"V10\": -0.33299,\n  \"V11\": -0.331248,\n  \"V12\": 0.652004,\n  \"V13\": 1.161421,\n  \"V14\": -0.210748,\n  \"V15\": 1.555537,\n  \"V16\": 0.793533,\n  \"V17\": -0.798826,\n  \"V18\": 0.607594,\n  \"V19\": -0.965013,\n  \"V20\": 1.03127,\n  \"V21\": 0.584649,\n  \"V22\": 0.582371,\n  \"V23\": -0.54853,\n  \"V24\": 0.456719,\n  \"V25\": 0.202315,\n  \"V26\": -0.31432,\n  \"V27\": -0.01822,\n  \"V28\": 0.138062,\n  \"Amount\": 540.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Legitimate', () => pm.expect(pm.response.json().prediction).to.eql('Legitimate'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Predict - fraudulent transaction",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"V1\": -2.312227,\n  \"V2\": 1.951992,\n  \"V3\": -1.609851,\n  \"V4\": 3.997906,\n  \"V5\": -0.522188,\n  \"V6\": -1.426545,\n  \"V7\": -2.537387,\n  \"V8\": 1.391657,\n  \"V9\": -2.770089,\n  \"V10\": -2.772272,\n  \"V11\": 3.202033,\n  \"V12\": -2.899907,\n  \"V13\": -0.595222,\n  \"V14\": -4.289254,\n  \"V15\": 0.389724,\n  \"V16\": -1.140747,\n  \"V17\": -2.830056,\n  \"V18\": -0.016822,\n  \"V19\": 0.416956,\n  \"V20\": 0.126911,\n  \"V21\": 0.517232,\n  \"V22\": -0.035049,\n  \"V23\": -0.465211,\n  \"V24\": 0.320198,\n  \"V25\": 0.044519,\n  \"V26\": 0.17784,\n  \"V27\": 0.261145,\n  \"V28\": -0.143276,\n  \"Amount\": 0.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Fraudulent', () => pm.expect(pm.response.json().prediction).to.eql('Fraudulent'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Predict batch",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/predict/batch",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict",
+            "batch"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactions\": [\n    {\n      \"V1\": 0.136174,\n      \"V2\": -1.647766,\n      \"V3\": 0.850033,\n      \"V4\": 1.576178,\n      \"V5\": -1.569057,\n      \"V6\": -0.106752,\n      \"V7\": 0.026632,\n      \"V8\": -0.091738,\n      \"V9\": 0.517553,\n      \"V10\": -0.33299,\n      \"V11\": -0.331248,\n      \"V12\": 0.652004,\n      \"V13\": 1.161421,\n      \"V14\": -0.210748,\n      \"V15\": 1.555537,\n      \"V16\": 0.793533,\n      \"V17\": -0.798826,\n      \"V18\": 0.607594,\n      \"V19\": -0.965013,\n      \"V20\": 1.03127,\n      \"V21\": 0.584649,\n      \"V22\": 0.582371,\n      \"V23\": -0.54853,\n      \"V24\": 0.456719,\n      \"V25\": 0.202315,\n      \"V26\": -0.31432,\n      \"V27\": -0.01822,\n      \"V28\": 0.138062,\n      \"Amount\": 540.0\n    },\n    {\n      \"V1\": -0.91161,\n      \"V2\": 0.680815,\n      \"V3\": 1.344329,\n      \"V4\": -0.068517,\n      \"V5\": 0.596394,\n      \"V6\": -1.268838,\n      \"V7\": 0.769226,\n      \"V8\": -0.134888,\n      \"V9\": -0.247848,\n      \"V10\": -0.55104,\n      \"V11\": -0.851995,\n      \"V12\": -0.568454,\n      \"V13\": -1.115055,\n      \"V14\": 0.399853,\n      \"V15\": 0.1763,\n      \"V16\": 0.360501,\n      \"V17\": -0.762851,\n      \"V18\": 0.018083,\n      \"V19\": -1.23238,\n      \"V20\": -0.299226,\n      \"V21\": 0.139301,\n      \"V22\": 0.252879,\n      \"V23\": -0.228605,\n      \"V24\": 0.360421,\n      \"V25\": 0.043382,\n      \"V26\": -0.588531,\n      \"V27\": -0.026174,\n      \"V28\": 0.159864,\n      \"Amount\": 6.89\n    },\n    {\n      \"V1\": -2.312227,\n      \"V2\": 1.951992,\n      \"V3\": -1.609851,\n      \"V4\": 3.997906,\n      \"V5\": -0.522188,\n      \"V6\": -1.426545,\n      \"V7\": -2.537387,\n      \"V8\": 1.391657,\n      \"V9\": -2.770089,\n      \"V10\": -2.772272,\n      \"V11\": 3.202033,\n      \"V12\": -2.899907,\n      \"V13\": -0.595222,\n      \"V14\": -4.289254,\n      \"V15\": 0.389724,\n      \"V16\": -1.140747,\n      \"V17\": -2.830056,\n      \"V18\": -0.016822,\n      \"V19\": 0.416956,\n      \"V20\": 0.126911,\n      \"V21\": 0.517232,\n      \"V22\": -0.035049,\n      \"V23\": -0.465211,\n      \"V24\": 0.320198,\n      \"V25\": 0.044519,\n      \"V26\": 0.17784,\n      \"V27\": 0.261145,\n      \"V28\": -0.143276,\n      \"Amount\": 0.0\n    },\n    {\n      \"V1\": 0.316459,\n      \"V2\": 3.809076,\n      \"V3\": -5.615159,\n      \"V4\": 6.047445,\n      \"V5\": 1.554026,\n      \"V6\": -2.651353,\n      \"V7\": -0.746579,\n      \"V8\": 0.055586,\n      \"V9\": -2.678679,\n      \"V10\": -4.959493,\n      \"V11\": 6.439053,\n      \"V12\": -7.520117,\n      \"V13\": 0.386352,\n      \"V14\": -9.252307,\n      \"V15\": -1.365188,\n      \"V16\": -0.502362,\n      \"V17\": 0.784427,\n      \"V18\": 1.494305,\n      \"V19\": -1.808012,\n      \"V20\": 0.388307,\n      \"V21\": 0.208828,\n      \"V22\": -0.511747,\n      \"V23\": -0.583813,\n      \"V24\": -0.219845,\n      \"V25\": 1.474753,\n      \"V26\": 0.491192,\n      \"V27\": 0.518868,\n      \"V28\": 0.402528,\n      \"Amount\": 1.0\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('2 of 4 fraudulent', () => pm.expect(pm.response.json().fraudulent).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validation error (missing V1)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "predict"
+          ]
+        },
+        "description": "",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"V2\": -1.647766,\n  \"V3\": 0.850033,\n  \"V4\": 1.576178,\n  \"V5\": -1.569057,\n  \"V6\": -0.106752,\n  \"V7\": 0.026632,\n  \"V8\": -0.091738,\n  \"V9\": 0.517553,\n  \"V10\": -0.33299,\n  \"V11\": -0.331248,\n  \"V12\": 0.652004,\n  \"V13\": 1.161421,\n  \"V14\": -0.210748,\n  \"V15\": 1.555537,\n  \"V16\": 0.793533,\n  \"V17\": -0.798826,\n  \"V18\": 0.607594,\n  \"V19\": -0.965013,\n  \"V20\": 1.03127,\n  \"V21\": 0.584649,\n  \"V22\": 0.582371,\n  \"V23\": -0.54853,\n  \"V24\": 0.456719,\n  \"V25\": 0.202315,\n  \"V26\": -0.31432,\n  \"V27\": -0.01822,\n  \"V28\": 0.138062,\n  \"Amount\": 540.0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prometheus metrics",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/metrics",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "metrics"
+          ]
+        },
+        "description": ""
+      }
+    }
+  ]
+}

@@ -68,13 +68,14 @@ pipeline {
         }
 
         stage('Train & register (MLflow)') {
-            when { expression { params.RETRAIN } }
+            // params are null in the very first build (Jenkins learns them from this file) -> defaults
+            when { expression { params.RETRAIN != false } }
             steps {
-                sh '''
-                    $PY src/train.py --data /data/creditcard.csv --n-jobs 2 \
-                        --n-estimators ${N_ESTIMATORS} --max-depth ${MAX_DEPTH} \
-                        --run-name jenkins-build-${BUILD_NUMBER} --source jenkins
-                '''
+                sh """
+                    \$PY src/train.py --data /data/creditcard.csv --n-jobs 2 \
+                        --n-estimators ${params.N_ESTIMATORS ?: '120'} --max-depth ${params.MAX_DEPTH ?: '14'} \
+                        --run-name jenkins-build-${env.BUILD_NUMBER} --source jenkins
+                """
             }
         }
 
