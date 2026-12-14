@@ -12,6 +12,7 @@ from pathlib import Path
 
 os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
+os.environ.setdefault("MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT", "true")  # it prints emoji
 import joblib  # noqa: E402
 import mlflow  # noqa: E402
 from mlflow.tracking import MlflowClient  # noqa: E402
@@ -20,7 +21,7 @@ MODEL_NAME = "fraud-detection-rf"
 
 
 def main():
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stdout.reconfigure(line_buffering=True, errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--alias", default="champion")
     ap.add_argument("--out", default="model")
@@ -48,7 +49,8 @@ def main():
     }
     (out / "metadata.json").write_text(json.dumps(meta, indent=2))
     size = (out / "model.joblib").stat().st_size / 1e6
-    print(f"exported {uri} (version {mv.version}, run {mv.run_id}) -> {out / 'model.joblib'} ({size:.1f} MB)")
+    print(f"exported {uri}: version {mv.version}, run {mv.run_id[:12]}")
+    print(f"saved {out / 'model.joblib'} ({size:.1f} MB) and {out / 'metadata.json'}")
     print(f"test metrics: F1={meta['metrics'].get('f1')}  ROC-AUC={meta['metrics'].get('roc_auc')}")
 
 

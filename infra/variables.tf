@@ -39,7 +39,7 @@ variable "node_ports" {
 variable "addons" {
   description = "minikube addons"
   type        = list(string)
-  default     = ["default-storageclass", "storage-provisioner", "metrics-server"]
+  default     = ["default-storageclass", "storage-provisioner"]
 }
 
 variable "namespaces" {

@@ -21,6 +21,7 @@ import matplotlib
 
 os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
+os.environ.setdefault("MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT", "true")  # it prints emoji
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -75,8 +76,7 @@ def evaluate(model, X, y, threshold):
 
 
 def main():
-    # Windows console code page cannot print the emoji MLflow writes
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stdout.reconfigure(line_buffering=True, errors="replace")  # keep output order in the console
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/creditcard.csv")
     ap.add_argument("--n-estimators", type=int, default=100)
@@ -148,6 +148,7 @@ def main():
                                         # model created by this script -> its tree structures are trusted
                                         skops_trusted_types=["sklearn.tree._tree.Tree"])
         print("run id:", run.info.run_id)
+        print(f"run URL: {mlflow.get_tracking_uri()}/#/experiments/{run.info.experiment_id}/runs/{run.info.run_id}")
 
     client = MlflowClient()
     version = info.registered_model_version

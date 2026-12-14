@@ -4,6 +4,7 @@ $env:MINIKUBE_HOME       = 'D:\p4-data\minikube'
 $env:KUBECONFIG          = 'D:\p4-data\kube\config'
 $env:MLFLOW_TRACKING_URI = 'http://127.0.0.1:5001'
 $env:MLFLOW_DISABLE_TELEMETRY = 'true'
-$env:PYTHONIOENCODING    = 'utf-8'
 $env:TF_CLI_ARGS_plan    = '-no-color'
 $env:TF_CLI_ARGS_apply   = '-no-color'
+# native tools (terraform, kubectl) print UTF-8; decode it correctly when piped
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
