@@ -495,7 +495,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"fraud-detection\",container=\"api\"})",
+          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"fraud-detection\",pod=~\"fraud-api-.*\"})",
           "legendFormat": "{{pod}}"
         }
       ],
@@ -541,7 +541,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"fraud-detection\",container=\"api\"}[1m]))",
+          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"fraud-detection\",pod=~\"fraud-api-.*\"}[1m]))",
           "legendFormat": "{{pod}}"
         }
       ],
