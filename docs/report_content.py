@@ -169,7 +169,7 @@ SECTIONS = [
                 "title": "Step 2.5: Run artifacts (confusion matrix)",
                 "figures": [("web_mlflow_artifacts.png", "MLflow: artifacts of the champion run - confusion matrix on the test set")],
                 "explanation": (
-                    "Each run stores evaluation artifacts. For the champion (version 3) the confusion matrix shows "
+                    "Each run stores evaluation artifacts. For the champion at that time (version 3) the confusion matrix shows "
                     "55,030 legitimate transactions classified correctly and only 8 false alarms, while 71 of 95 "
                     "frauds in the test set were caught (recall 0.747, precision 0.899). feature_importance.png/csv "
                     "show that V14, V10, V12, V17 and V4 are the most important features."
@@ -183,7 +183,8 @@ SECTIONS = [
                     "threshold, feature list, source and quality_gate) and a description. MLflow 3 replaced the old "
                     "stages (Staging/Production) by aliases: '@champion' marks the version that is deployed. The API "
                     "image is always built from models:/fraud-detection-rf@champion, so changing the alias is the "
-                    "promotion step."
+                    "promotion step. The screenshot shows the state after the manual runs (version 3 = champion); "
+                    "later the Jenkins pipeline trained version 6, which beat it and became the champion (Step 7.5)."
                 ),
             },
             {
@@ -195,7 +196,8 @@ SECTIONS = [
                     "src/export_model.py loads models:/fraud-detection-rf@champion from the registry and saves it as "
                     "model/model.joblib (1.4 MB) together with metadata.json (model name, registry version, run id, "
                     "feature order, threshold, metrics and parameters). The API image only needs these two files, so "
-                    "it does not depend on MLflow at runtime and every image is traceable to a registry version."
+                    "it does not depend on MLflow at runtime and every image is traceable to a registry version. "
+                    "Jenkins runs the same script in its 'Export champion model' stage."
                 ),
             },
         ],
@@ -527,18 +529,46 @@ SECTIONS = [
             },
             {
                 "title": "Step 7.4: Pipeline run",
-                "figures": [("web_jenkins_stage_view.png", "Jenkins: all stages of the pipeline"),
-                            ("web_jenkins_console.png", "Jenkins console: training, registry and deployment output")],
-                "explanation": "JENKINS_EXPLANATION",
+                "figures": [("web_jenkins_stage_view.png", "Jenkins stage view: build #1 failed, builds #2 and #3 passed all 9 stages"),
+                            ("web_jenkins_build.png", "Jenkins build #3: parameters, Git revision and test result"),
+                            ("web_jenkins_console_train.png", "Jenkins console of build #3: new version 7 registered but not promoted"),
+                            ("web_jenkins_console.png", "Jenkins console of build #3: rolling update and smoke test passed")],
+                "explanation": (
+                    "The pipeline was started three times from the Jenkins UI (buildWithParameters). Build #1 "
+                    "failed in the stage 'Train & register': on the first run of a parameterised job Jenkins does "
+                    "not know the parameters yet, so params.N_ESTIMATORS and params.MAX_DEPTH were empty and "
+                    "train.py stopped with an argument error. Solution: the Jenkinsfile now uses Groovy defaults "
+                    "(${params.N_ESTIMATORS ?: '120'}) and runs training unless RETRAIN is explicitly false. "
+                    "Build #2 (7 min 25 s) passed all stages: unit tests 6 s, validation 47 s, training 148 s (new "
+                    "registry version 6, 120 trees / depth 14, F1 0.820 > 0.816 of the old champion, so the quality "
+                    "gate moved '@champion' to version 6), Docker build 128 s, image test 12 s, rolling update 77 s "
+                    "and smoke test 2 s. Build #3 (5 min 46 s) was started with a smaller forest (60 trees / depth "
+                    "10) on purpose: version 7 reached only F1 0.800, so it was registered with quality_gate=passed "
+                    "(above the 0.75 / 0.90 minimums) but NOT promoted, because it is worse than the champion. The "
+                    "pipeline therefore exported and deployed version 6 again as fraud-api:1.0.3 - a weaker model "
+                    "can never reach production automatically. The Docker build of #3 took only 3 s because the "
+                    "layers were cached in the cluster's Docker daemon. The smoke test checked /health, the expected "
+                    "model version, two legitimate and two fraudulent real transactions and that all 3 replicas "
+                    "answered."
+                ),
             },
             {
                 "title": "Step 7.5: Result of the CI/CD run in Kubernetes and MLflow",
                 "commands": ["kubectl rollout history deployment/fraud-api -n fraud-detection",
                              "kubectl get replicasets -n fraud-detection -o wide",
                              "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\predict.ps1"],
-                "figures": [("fig27_cicd_result.png", "New ReplicaSet created by the Jenkins deployment (rolling update)"),
-                            ("web_mlflow_registry_after_ci.png", "MLflow registry after the Jenkins run")],
-                "explanation": "CICD_RESULT_EXPLANATION",
+                "figures": [("fig27_cicd_result.png", "Rollout history and ReplicaSets after the Jenkins deployments; predictions now come from model version 6"),
+                            ("web_mlflow_registry_after_ci.png", "MLflow registry after the Jenkins runs: version 6 (source jenkins) is @champion, version 7 not promoted")],
+                "explanation": (
+                    "Every Jenkins deployment changes the image of the Deployment, so Kubernetes creates a new "
+                    "ReplicaSet and replaces the pods one by one (maxUnavailable 0, maxSurge 1) - the API stays "
+                    "available during the update. The rollout history shows the change-cause written by Jenkins "
+                    "('Jenkins build 3: fraud-api:1.0.3'). The old ReplicaSets (fraud-api:1.0.0 from the manual "
+                    "deployment and 1.0.2 from build #2) are kept with 0 replicas, so 'kubectl rollout undo' can roll "
+                    "back instantly. The active ReplicaSet runs 3/3 pods of fraud-api:1.0.3 and the prediction "
+                    "script shows model_version 6 in every answer, i.e. the model trained by Jenkins. In the MLflow "
+                    "registry, versions 6 and 7 carry the tag source=jenkins; '@champion' points to version 6."
+                ),
             },
         ],
     },
@@ -579,14 +609,17 @@ SECTIONS = [
                 "explanation": (
                     "The Target health page shows the three API pods discovered automatically (with their pod "
                     "names), the cAdvisor endpoint and Prometheus itself, all UP. The query "
-                    "sum by (pod) (rate(fraud_api_requests_total{endpoint=\"/predict\"}[1m])) shows the request rate "
-                    "of every replica, which confirms the load balancing of the Service."
+                    "sum by (pod) (rate(fraud_api_requests_total[1m])) shows the request rate of every replica: during "
+                    "the load test the three lines lie on top of each other (about 2 requests/s per pod), which "
+                    "confirms the load balancing of the Service. On the left of the graph the series of the older "
+                    "pods end and new pod names start - these are the rolling updates made by Jenkins, found "
+                    "automatically by the service discovery."
                 ),
             },
             {
                 "title": "Step 8.4: Grafana dashboard",
                 "figures": [("web_grafana_dashboard.png", "Grafana: Fraud Detection API - Real-Time Monitoring dashboard"),
-                            ("web_grafana_dashboard_2.png", "Grafana: latency, HTTP status, CPU and memory per pod")],
+                            ("web_grafana_dashboard_2.png", "Grafana: memory and CPU per pod, fraud probability distribution and deployed model version")],
                 "explanation": (
                     "Grafana is provisioned automatically with the Prometheus datasource and the dashboard 'Fraud "
                     "Detection API - Real-Time Monitoring' (anonymous viewer access for this local demo; admin login "
@@ -594,7 +627,15 @@ SECTIONS = [
                     "the last hour, the fraud rate, the p95 latency, requests per second per pod, Fraudulent vs "
                     "Legitimate predictions over time, latency percentiles, HTTP status codes, memory and CPU per "
                     "pod, the distribution of fraud probabilities and the deployed model version from the MLflow "
-                    "registry. The data was produced by scripts\\load_test.py with real transactions."
+                    "registry. The data was produced by scripts\\load_test.py with real transactions: 2,179 requests "
+                    "in 7 minutes at 8 requests/s with 5 % frauds (718 / 727 / 732 requests per pod). Problem: the "
+                    "memory and CPU panels first showed 'No data'. Querying Prometheus showed that the cAdvisor of "
+                    "the minikube node (Docker runtime) only exports pod-level series without a 'container' label, "
+                    "so the filter container=\"api\" matched nothing. Solution: the panels now filter on "
+                    "pod=~\"fraud-api-.*\"; each pod uses about 105 MiB of its 320 MiB limit and well under 0.1 CPU. "
+                    "The p99 latency peaks (up to 2 s) appeared while the screenshots were taken: headless Edge, "
+                    "Jenkins and the 2-CPU cluster share the 4-core laptop; p50 stayed in the low milliseconds and "
+                    "only 2 of the 2,179 requests timed out."
                 ),
             },
         ],
@@ -606,11 +647,12 @@ SECTIONS = [
                 "title": "Results",
                 "explanation": (
                     "Every component of the architecture diagram was implemented and verified on the laptop: a "
-                    "Random Forest trained on 284,807 real transactions (test F1 0.816, ROC-AUC 0.968, precision "
-                    "0.899), 5+ experiments tracked and versioned in MLflow with a quality-gated 'champion' alias, a "
+                    "Random Forest trained on 284,807 real transactions (champion version 6 trained by Jenkins: test "
+                    "F1 0.820, ROC-AUC 0.958, precision 0.880, recall 0.768), 7 experiments tracked and versioned in MLflow with a quality-gated 'champion' alias, a "
                     "FastAPI service with unit tests and Prometheus metrics, a 134 MB Docker image, a Kubernetes "
                     "cluster provisioned by Terraform, a Deployment whose ReplicaSet keeps 3 pods running and heals "
-                    "itself, load balancing through a Service, a 9-stage Jenkins pipeline from GitHub to Kubernetes "
+                    "itself, load balancing through a Service, a 9-stage Jenkins pipeline from GitHub to Kubernetes that retrains, "
+                    "quality-gates, builds, deploys and smoke-tests the model "
                     "and live monitoring with Prometheus and Grafana. Resource limits keep the whole stack (cluster "
                     "3 GB, Jenkins 1.5 GB, MLflow 0.7 GB) inside 8 GB of RAM. Postman collection, README, demo script "
                     "and the list of decisions are in the repository."

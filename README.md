@@ -33,6 +33,18 @@ deployed to a **Kubernetes** cluster (Deployment → **ReplicaSet** of 3 pods) t
 | Prometheus | http://127.0.0.1:30090 |
 | Grafana | http://127.0.0.1:30300 (anonymous viewer; admin login `admin` / `admin`) |
 
+## Results (verified on the laptop)
+
+| Item | Result |
+|---|---|
+| Champion model | `fraud-detection-rf` version 6, trained by Jenkins build #2 (120 trees, depth 14) |
+| Test metrics | F1 0.820, ROC-AUC 0.958, precision 0.880, recall 0.768 (55,133 test transactions) |
+| Registry | 7 versions; version 7 (Jenkins build #3, F1 0.800) passed the minimum gate but was not promoted |
+| Kubernetes | Deployment `fraud-api` 3/3, image `fraud-api:1.0.3`, self-healing and load balancing checked |
+| Jenkins | build #2 and #3 SUCCESS (9 stages, about 6-7 min), smoke tests passed |
+| Load test | 2,179 requests in 7 min, split 718 / 727 / 732 over the 3 pods |
+| Report | `docs/report/MLOps_Project_4_Fraud_Detection.pdf` / `.docx` |
+
 ## Requirements
 
 Windows 10, Docker Desktop (WSL2), Python 3.10, Terraform ≥ 1.5, minikube 1.39, kubectl, 8 GB RAM.
@@ -79,8 +91,8 @@ Example request / response:
 
 ```text
 POST /predict  {"V1": -2.31, ..., "V28": 0.04, "Amount": 1.0}
--> {"prediction": "Fraudulent", "is_fraud": true, "fraud_probability": 0.9461,
-    "threshold": 0.5, "model_version": "3", "served_by": "fraud-api-7c9dd84c8d-ngvnh"}
+-> {"prediction": "Fraudulent", "is_fraud": true, "fraud_probability": 0.9575,
+    "threshold": 0.5, "model_version": "6", "served_by": "fraud-api-8dd7488c9-hnt49"}
 ```
 
 A Postman collection is in `docs/fraud-api.postman_collection.json` (variable `base_url`).

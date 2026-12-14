@@ -37,6 +37,10 @@
 | 14 | Terraform separator line garbled (`ΓöÇΓöÇ…`) in a screenshot. | PowerShell 5.1 decodes piped UTF-8 output of native tools with the OEM code page. | `[Console]::OutputEncoding = UTF8` in `scripts/env.ps1`. |
 | 15 | Jenkins build #1 failed: `train.py: error: argument --n-estimators: expected one argument`. | In the first build of a parameterized Jenkinsfile the parameters are not registered yet, so the environment variables are empty. | Use Groovy defaults `${params.N_ESTIMATORS ?: '120'}`; build #2 succeeded. |
 | 16 | Jenkins `docker build` prints "legacy builder is deprecated". | The `docker:29-cli` binary copied into the Jenkins image has no buildx plugin. | Harmless (the classic builder works with the remote daemon); left as is to keep the Jenkins image small. |
+| 17 | Grafana panels "Memory per pod" and "CPU per pod" showed *No data*. | The cAdvisor of the minikube node (Docker runtime via cri-dockerd) only exports pod-level cgroup series without a `container` label, so `container="api"` matched nothing (checked with a Prometheus query). | Panels filter on `pod=~"fraud-api-.*"` instead. |
+| 18 | `docker build` output appeared in red in the PowerShell screenshots. | BuildKit writes its progress to stderr; PowerShell 5.1 shows redirected native stderr as error records. | `cmd /c "docker build --progress=plain ... 2>&1"` merges the streams inside cmd. |
+| 19 | Web screenshots of Prometheus/Grafana showed "Loading…". | The single-page apps need longer than a fixed wait on the busy laptop. | The capture waits in JavaScript until all dashboard panels exist, then 6 s more. |
+| 20 | Some figure captions were printed on the page after their image. | Tall screenshots + caption did not fit on the rest of the page. | `build_report.py` sets *keep with next* on the image paragraph and limits the image height. |
 
 ## Created outside the project folder
 
@@ -45,7 +49,7 @@
 | Folder | `D:\p4-data\` (minikube home for this project incl. preload cache copied from the old project, kubeconfig, Jenkins kubeconfig + Docker TLS certs, kubeconfig backup) | `Remove-Item -Recurse D:\p4-data` (after deleting the cluster) |
 | minikube cluster | profile `p4-fraud` (Docker container `p4-fraud`, network `p4-fraud`, volume `p4-fraud`) | `cd infra; terraform destroy` |
 | Docker container | `p4-mlflow` (+ volume `p4-mlflow-data`, image `ghcr.io/mlflow/mlflow:v3.18.1`) | `docker rm -f p4-mlflow; docker volume rm p4-mlflow-data` |
-| Docker container | `p4-jenkins` (+ volume `p4-jenkins-home`, image `p4-jenkins:local`, base image `docker:29-cli`) | `docker rm -f p4-jenkins; docker volume rm p4-jenkins-home; docker rmi p4-jenkins:local` |
+| Docker container | `p4-jenkins` (+ volume `p4-jenkins-home`, image `p4-jenkins:local`; `jenkins/jenkins:lts` and `docker:29-cli` used as build stages) | `docker rm -f p4-jenkins; docker volume rm p4-jenkins-home; docker rmi p4-jenkins:local` |
 | Docker image | `fraud-api:dev` (test build on Docker Desktop) | `docker rmi fraud-api:dev` |
 | Images inside the cluster | `fraud-api:*`, `prom/prometheus:v3.7.3`, `grafana/grafana:12.3.0` | removed with the cluster |
 | Temp | Edge screenshot profiles / console capture scripts in `%TEMP%` (deleted by the tools) | – |
@@ -59,4 +63,7 @@
 
 ## Left for me
 
-(see MORNING_SUMMARY.md)
+- Review and submit the report (`docs/report/`). Cover details (instructor, date) follow the Assignment 3 template and today's date.
+- Postman is not installed, so the Postman collection was validated as JSON but not run in Postman (the same requests were tested with PowerShell and Swagger UI).
+- Start the stopped Project 3 resources again when needed (commands above).
+- Full overview: `docs/MORNING_SUMMARY.md`.

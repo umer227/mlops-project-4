@@ -108,8 +108,11 @@ def figure(doc, n, file, caption):
     img = trim_console(src)
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    px_w = Image.open(img).size[0]
-    p.add_run().add_picture(str(img), width=Inches(min(6.3, px_w / 135)))
+    px_w, px_h = Image.open(img).size
+    w_in = min(6.3, px_w / 135)
+    w_in = min(w_in, 8.2 * px_w / px_h)          # keep image + caption on one page
+    p.paragraph_format.keep_with_next = True       # caption stays with its image
+    p.add_run().add_picture(str(img), width=Inches(w_in))
     cap = doc.add_paragraph()
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = cap.add_run(f"Figure {n}: {caption}")
