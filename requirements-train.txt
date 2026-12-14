@@ -1,0 +1,6 @@
+# Training + MLflow tracking / registry (local venv and Jenkins agent)
+-r requirements.txt
+pandas==2.3.3
+mlflow-skinny==3.18.1
+matplotlib==3.10.7
+skops==0.16.0

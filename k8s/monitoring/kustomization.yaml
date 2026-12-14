@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - prometheus.yaml
+  - grafana.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: grafana-datasources
+    files: [grafana/datasource.yaml]
+  - name: grafana-dashboard-providers
+    files: [grafana/dashboards.yaml]
+  - name: grafana-dashboards
+    files: [grafana/fraud-dashboard.json]

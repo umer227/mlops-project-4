@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+reports/
+
+# Data and model binaries (dataset is downloaded by src/get_data.py, model comes from the MLflow registry)
+data/
+model/
+mlruns/
+mlartifacts/
+*.joblib
+*.pkl
+*.csv
+!tests/*.json
+
+# Terraform state, plans, provider binaries
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+*.tfvars
+!example.tfvars
+
+# Credentials: kubeconfigs, keys, certificates, tokens, env files
+kubeconfig
+**/.kube/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+.env
+.env.*
+*token*
+!**/*token*.md
+
+# Report build cache / scratch
+docs/report/_img/
+~$*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

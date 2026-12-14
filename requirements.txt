@@ -1,0 +1,8 @@
+# Runtime dependencies of the FastAPI prediction service (Docker image)
+fastapi==0.162.5
+uvicorn==0.38.0
+pydantic==2.12.5
+scikit-learn==1.7.2
+numpy==2.2.6
+joblib==1.5.2
+prometheus-client==0.23.1

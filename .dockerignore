@@ -1,0 +1,13 @@
+.git
+.venv
+data
+docs
+infra
+k8s
+monitoring
+jenkins
+scripts
+tests
+src
+**/__pycache__
+*.md
